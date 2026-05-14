@@ -8,11 +8,11 @@ import Sidebar from '../components/Sidebar';
 import TimelineSlider from '../components/TimelineSlider';
 import { Link } from 'react-router-dom';
 
-// Center of Ho Chi Minh City
+// Center of Binh Duong (Thu Dau Mot)
 const INITIAL_VIEW_STATE = {
-  longitude: 106.7009,
-  latitude: 10.7769,
-  zoom: 13,
+  longitude: 106.67,
+  latitude: 10.97,
+  zoom: 12,
   pitch: 45,
   bearing: 0
 };
