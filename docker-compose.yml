@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: fb_locations_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: fb_locations
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d fb_locations"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fb_backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Khi chay trong Docker, dung hostname 'db' thay vi 127.0.0.1
+      DATABASE_URL: "postgresql://user:password@db:5432/fb_locations"
+      PROJECT_NAME: "F&B Location Intelligence MVP"
+      ENVIRONMENT: "production"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Mount code de hot-reload hoat dong
+      - ./backend:/app
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fb_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
