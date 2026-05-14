@@ -9,8 +9,7 @@ export default defineConfig({
     react()
   ],
   build: {
-    target: 'esnext',
-    minify: 'esbuild'
+    target: 'esnext'
   },
   server: {
     proxy: {
