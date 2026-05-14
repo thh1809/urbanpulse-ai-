@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://<YOUR_RENDER_BACKEND_URL>/api/$1"
+      "destination": "https://urbanpulse-backend-oa2t.onrender.com/"
     },
     {
       "source": "/(.*)",
