@@ -16,38 +16,33 @@ def get_db():
 def calculate_activity_score(category: CategoryEnum, period: str, base_seed: int) -> float:
     """
     Simulates a realistic activity score (0-100) based on category and time period.
-    In a real app, this would use review velocity, popular times, etc.
+    Uses business-unique seed for deterministic but varied results.
     """
-    # Deterministic random based on business id (base_seed) so it doesn't flicker on refresh
-    rng = random.Random(base_seed)
-    base_popularity = rng.uniform(20, 80)
+    rng = random.Random(base_seed * 31337 + 7)  # more unique distribution
+    base_popularity = rng.uniform(15, 90)        # wider range for variety
     
     multiplier = 1.0
     
     if period == "morning":
-        if category == CategoryEnum.cafe: multiplier = 1.5
-        elif category == CategoryEnum.restaurant: multiplier = 0.5
-        elif category == CategoryEnum.bar: multiplier = 0.1
+        if category == CategoryEnum.cafe: multiplier = rng.uniform(1.2, 1.8)
+        elif category == CategoryEnum.restaurant: multiplier = rng.uniform(0.4, 0.7)
+        elif category == CategoryEnum.bar: multiplier = rng.uniform(0.05, 0.15)
     elif period == "noon":
-        if category == CategoryEnum.cafe: multiplier = 1.0
-        elif category == CategoryEnum.restaurant: multiplier = 1.5
-        elif category == CategoryEnum.bar: multiplier = 0.2
+        if category == CategoryEnum.cafe: multiplier = rng.uniform(0.8, 1.2)
+        elif category == CategoryEnum.restaurant: multiplier = rng.uniform(1.3, 1.7)
+        elif category == CategoryEnum.bar: multiplier = rng.uniform(0.1, 0.3)
     elif period == "evening":
-        if category == CategoryEnum.cafe: multiplier = 0.8
-        elif category == CategoryEnum.restaurant: multiplier = 1.4
-        elif category == CategoryEnum.bar: multiplier = 1.2
+        if category == CategoryEnum.cafe: multiplier = rng.uniform(0.6, 1.0)
+        elif category == CategoryEnum.restaurant: multiplier = rng.uniform(1.2, 1.6)
+        elif category == CategoryEnum.bar: multiplier = rng.uniform(0.9, 1.4)
     elif period == "night":
-        if category == CategoryEnum.cafe: multiplier = 0.3
-        elif category == CategoryEnum.restaurant: multiplier = 0.8
-        elif category == CategoryEnum.bar: multiplier = 1.8
+        if category == CategoryEnum.cafe: multiplier = rng.uniform(0.1, 0.4)
+        elif category == CategoryEnum.restaurant: multiplier = rng.uniform(0.5, 0.9)
+        elif category == CategoryEnum.bar: multiplier = rng.uniform(1.4, 2.2)
         
     score = base_popularity * multiplier
-    
-    # Add some noise
-    noise = rng.uniform(-10, 10)
-    final_score = min(max(score + noise, 5), 100)
-    
-    return round(final_score, 1)
+    noise = rng.uniform(-8, 8)
+    return round(min(max(score + noise, 3), 100), 1)
 
 def get_activity_level(score: float) -> str:
     if score >= 80: return "PACKED"
@@ -68,8 +63,8 @@ def get_hotspots(
         if not b.lng or not b.lat:
             continue
             
-        # Use the OSM ID string length + first char ord as a simple seed
-        seed = len(b.id) + ord(b.id[0]) if b.id else 0
+        # Use a proper hash of the ID for better uniqueness
+        seed = sum(ord(c) * (i + 1) for i, c in enumerate(b.id)) if b.id else 0
         score = calculate_activity_score(b.category, period, seed)
         level = get_activity_level(score)
         
@@ -109,7 +104,7 @@ def get_stats(db: Session = Depends(get_db)):
 
     top_hotspots = []
     for b in top_businesses[:5]:
-        seed = len(b.id) + ord(b.id[0]) if b.id else 0
+        seed = sum(ord(c) * (i + 1) for i, c in enumerate(b.id)) if b.id else 0
         score = calculate_activity_score(b.category, "evening", seed)
         level = get_activity_level(score)
         momentum_rng = random.Random(seed + 1)

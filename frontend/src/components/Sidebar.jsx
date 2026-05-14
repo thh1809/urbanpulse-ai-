@@ -14,52 +14,74 @@ const CAT_LABEL   = { cafe:'CAFE', restaurant:'NHÀ HÀNG', bar:'BAR' };
 const px = { fontFamily:'"Press Start 2P",monospace' };
 const vt = { fontFamily:'"VT323",monospace' };
 
-export default function Sidebar({ hotspotData = [] }) {
-  const [tab,    setTab]    = useState('stats');
-  const [stats,  setStats]  = useState(null);
-  const [search, setSearch] = useState('');
+export default function Sidebar({ hotspotData = [], activeFilter }) {
+  const [tab,       setTab]     = useState('stats');
+  const [stats,     setStats]   = useState(null);
+  const [search,    setSearch]  = useState('');
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
-    fetch('/api/v1/stats').then(r=>r.json()).then(setStats).catch(()=>{});
+    fetch('/api/v1/stats').then(r => r.json()).then(setStats).catch(() => {});
   }, []);
 
   const filtered = search.trim()
-    ? hotspotData.filter(h => h.name?.toLowerCase().includes(search.toLowerCase())).slice(0,6)
+    ? hotspotData.filter(h => h.name?.toLowerCase().includes(search.toLowerCase())).slice(0, 6)
     : [];
 
-  const topSpots = [...hotspotData].sort((a,b) => b.activity_score - a.activity_score).slice(0,6);
+  const topSpots = [...hotspotData].sort((a, b) => b.activity_score - a.activity_score).slice(0, 6);
 
   const avgActivity = hotspotData.length
-    ? Math.round(hotspotData.reduce((s,h) => s+h.activity_score,0) / hotspotData.length) : 0;
+    ? Math.round(hotspotData.reduce((s, h) => s + h.activity_score, 0) / hotspotData.length) : 0;
   const avgMomentum = hotspotData.length
-    ? (hotspotData.reduce((s,h) => s+h.trend_momentum,0) / hotspotData.length).toFixed(1) : 0;
+    ? (hotspotData.reduce((s, h) => s + h.trend_momentum, 0) / hotspotData.length).toFixed(1) : 0;
 
-  const box = (col='#00ff88') => ({
+  const box = (col = '#00ff88') => ({
     border: `3px solid ${col}`,
     background: '#050a05',
   });
 
   return (
+    <>
+      {/* Toggle button when collapsed */}
+      {collapsed && (
+        <button
+          onClick={() => setCollapsed(false)}
+          style={{
+            position: 'absolute', top: 60, left: 12, zIndex: 25,
+            background: '#00ff88', border: 'none', color: '#000',
+            fontFamily: '"Press Start 2P",monospace', fontSize: 7,
+            padding: '6px 8px', cursor: 'pointer',
+            boxShadow: '3px 3px 0 #000',
+          }}
+        >
+          ▶ PANEL
+        </button>
+      )}
+
     <div
       style={{
         position: 'absolute',
-        top: 52,       // below pixel navbar
+        top: 52,
         left: 12,
         zIndex: 20,
-        width: 320,
+        width: 300,
         maxHeight: 'calc(100vh - 80px)',
         overflowY: 'auto',
         background: '#0a0a0a',
         border: '4px solid #00ff88',
         boxShadow: '6px 6px 0 #000',
-        display: 'flex',
+        display: collapsed ? 'none' : 'flex',
         flexDirection: 'column',
         pointerEvents: 'auto',
       }}
     >
-      {/* Title bar */}
-      <div style={{ background:'#00ff88', color:'#000', ...px, fontSize:'8px', padding:'6px 10px', flexShrink:0 }}>
-        SIDEBAR.EXE
+      {/* Title bar with collapse button */}
+      <div style={{ background: '#00ff88', color: '#000', ...px, fontSize: '8px', padding: '6px 10px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>SIDEBAR.EXE</span>
+        <button
+          onClick={() => setCollapsed(true)}
+          style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: '"Press Start 2P",monospace', fontSize: 7, color: '#000' }}
+        >◀ HIDE</button>
       </div>
 
       {/* Search */}
@@ -222,5 +244,6 @@ export default function Sidebar({ hotspotData = [] }) {
         )}
       </div>
     </div>
+    </>
   );
 }
